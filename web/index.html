@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HadirPool — show up, get paid back (demo)</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+  button{padding:.45rem .9rem;margin:.2rem;border-radius:.5rem;border:1px solid #888;background:#fff;cursor:pointer}
+  button:hover{background:#f0f0f0} .card{border:1px solid #ccc;border-radius:.75rem;padding:1rem;margin:1rem 0}
+  table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #ddd;padding:.35rem;text-align:left}
+  .pos{color:#137333;font-weight:600}.neg{color:#b3261e;font-weight:600} small{color:#555}
+</style>
+</head>
+<body>
+<h1>HadirPool — show up, get paid back</h1>
+<p>Interactive simulation of the Gno realm in <code>../realm/hadirpool.gno</code>.
+Deposit <b>1 GNOT</b> per RSVP. Checked-in attendees get their deposit back
+plus an equal share of the no-show pool. Nobody checks in → everyone refunded.</p>
+
+<div class="card">
+  <b>Event:</b> Jakarta Gno Meetup · capacity 4 · <span id="phase">RSVP open</span><br>
+  <button onclick="rsvp()">RSVP next person (lock 1 GNOT)</button>
+  <button onclick="advance()">Advance phase →</button>
+  <button onclick="settle()">Settle</button>
+  <button onclick="reset()">Reset</button>
+  <p><small id="hint">Click RSVP a few times, advance to check-in, tick who showed up, advance, then settle.</small></p>
+</div>
+
+<table><thead><tr><th>Person</th><th>Deposit</th><th>Checked in</th><th>Payout</th><th>Net</th></tr></thead>
+<tbody id="rows"></tbody></table>
+<p id="summary"></p>
+
+<script>
+const names=["Ana","Budi","Citra","Dedi"]; let people=[], phase=0, settled=false;
+const phases=["RSVP open","Check-in open","Ready to settle"];
+function render(){
+  document.getElementById("phase").textContent = settled ? "Settled" : phases[phase];
+  document.getElementById("rows").innerHTML = people.map((p,i)=>
+    `<tr><td>${p.name}</td><td>1 GNOT</td>
+     <td><input type="checkbox" ${p.checked?"checked":""} ${phase!==1||settled?"disabled":""}
+       onchange="people[${i}].checked=this.checked"></td>
+     <td>${p.payout===null?"—":p.payout.toFixed(3)+" GNOT"}</td>
+     <td class="${p.payout===null?"":(p.payout-1>=0?"pos":"neg")}">${p.payout===null?"—":((p.payout-1>=0?"+":"")+(p.payout-1).toFixed(3))}</td></tr>`).join("");
+}
+function rsvp(){ if(phase!==0||settled) return alert("RSVP window closed");
+  if(people.length>=4) return alert("Event is full (capacity 4)");
+  people.push({name:names[people.length],checked:false,payout:null}); render(); }
+function advance(){ if(phase<2) phase++; render(); }
+function settle(){ if(settled) return; if(phase<2) return alert("Check-in window still open");
+  if(!people.length) return alert("No RSVPs yet");
+  const checked=people.filter(p=>p.checked), noShow=people.length-checked.length;
+  if(checked.length===0){ people.forEach(p=>p.payout=1);
+    document.getElementById("summary").textContent="Nobody checked in → everyone refunded in full."; }
+  else{ const share=noShow/checked.length;
+    people.forEach(p=>p.payout=p.checked?1+share:0);
+    document.getElementById("summary").textContent=
+      `${checked.length} showed up, ${noShow} no-show(s): each attendee earns +${share.toFixed(3)} GNOT from the pool.`; }
+  settled=true; render(); }
+function reset(){ people=[]; phase=0; settled=false;
+  document.getElementById("summary").textContent=""; render(); }
+render();
+</script>
+<p><small>Demo only — no wallet, no chain. Live version runs as a realm on
+Gno.land Onyx testnet; see README.md.</small></p>
+</body>
+</html>
